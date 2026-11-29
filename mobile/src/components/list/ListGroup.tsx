@@ -50,6 +50,10 @@ const stylesSheet = themedStyleSheet((colors) => ({
 // Kept beside ListGroup: as its own module it costs the page bundle a shared chunk under the asset ceiling.
 type SectionHeaderProps = {
   title: string
+  /** How many rows the section holds, drawn right after the title: "acme-web 4". */
+  count?: number
+  /** What a screen reader says for the header; the title by default. */
+  accessibilityLabel?: string
   /** A small mark before the title, e.g. the agent a section belongs to. */
   icon?: ReactNode
   /** Right-aligned, e.g. "Optional" or a compact action. */
@@ -64,6 +68,8 @@ type SectionHeaderProps = {
 /** A section's label above a ListGroup: 13 pt in sentence case, lined up with the row text. */
 export function SectionHeader({
   title,
+  count,
+  accessibilityLabel,
   icon,
   trailing,
   expanded,
@@ -78,6 +84,7 @@ export function SectionHeader({
       <Text style={sectionHeaderStyles.title} numberOfLines={1}>
         {title}
       </Text>
+      {count !== undefined ? <Text style={sectionHeaderStyles.count}>{count}</Text> : null}
       <View style={sectionHeaderStyles.spacer} />
       {typeof trailing === 'string' ? (
         <Text style={sectionHeaderStyles.title}>{trailing}</Text>
@@ -88,14 +95,21 @@ export function SectionHeader({
   )
   if (onToggle === undefined) {
     return (
-      <View style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}>{label}</View>
+      <View
+        style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}
+        accessible={accessibilityLabel !== undefined}
+        accessibilityRole={accessibilityLabel !== undefined ? 'header' : undefined}
+        accessibilityLabel={accessibilityLabel}
+      >
+        {label}
+      </View>
     )
   }
   return (
     <Pressable
       onPress={onToggle}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ expanded: expanded === true }}
       style={({ pressed }) => [
         sectionHeaderStyles.header,
@@ -125,6 +139,12 @@ const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
   first: { paddingTop: spacing.xs },
   pressed: { opacity: 0.6 },
   title: { ...type.sectionHeader, color: colors.textSecondary, flexShrink: 1 },
+  count: {
+    ...type.sectionHeader,
+    fontWeight: '400',
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums']
+  },
   spacer: { flex: 1 }
 }))
 
