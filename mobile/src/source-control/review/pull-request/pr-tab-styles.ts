@@ -4,8 +4,7 @@ import { themedStyleSheet } from '../../../theme/themed-styles'
 import { COMPOSER_TEXT_SIZE } from '../../../components/composer-input/composer-input-styles'
 
 export const prTabStylesSheet = themedStyleSheet((colors) => ({
-  // Grey under white groups in light, as Settings and MCP do.
-  container: { flex: 1, backgroundColor: colors.groupedPage },
+  container: { flex: 1, backgroundColor: colors.bgBase },
   dockBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.sm },
   scroll: { flex: 1 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },

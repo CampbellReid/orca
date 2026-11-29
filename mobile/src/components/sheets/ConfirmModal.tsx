@@ -55,9 +55,11 @@ export function ConfirmContent({
     <>
       <View style={styles.content}>
         {media ? <View style={styles.media}>{media}</View> : null}
-        <Text style={[styles.title, media ? styles.centred : null]}>{title}</Text>
+        <Text style={[styles.title, styles.text, media ? styles.centred : null]}>{title}</Text>
         {message ? (
-          <Text style={[styles.message, media ? styles.centred : null]}>{message}</Text>
+          <Text style={[styles.message, styles.text, media ? styles.centred : null]}>
+            {message}
+          </Text>
         ) : null}
         {details}
       </View>
@@ -94,11 +96,11 @@ export function ConfirmContent({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  // The text sits on the sheet's header edge (its groups' row text), the buttons on the groups' edge.
   content: {
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg
   },
+  // The title and message sit on the sheet's header edge (its groups' row text); details and buttons on the groups' edge.
+  text: { paddingHorizontal: spacing.lg },
   media: { alignItems: 'center', marginBottom: spacing.md },
   centred: { textAlign: 'center' },
   title: {
