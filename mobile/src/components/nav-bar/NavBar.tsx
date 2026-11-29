@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { useReducedMotionEnabled } from '../../platform/accessibility/use-reduced-motion'
-import { pressedStyle, spacing } from '../../theme/mobile-theme'
+import { pressedStyle, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useWorkingSweep } from '../motion/use-working-motion'
@@ -238,9 +238,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center'
   },
   title: {
-    color: colors.textPrimary,
-    fontSize: 16,
-    fontWeight: '600'
+    ...type.navTitle,
+    color: colors.textPrimary
   },
   titleRow: {
     flexDirection: 'row',
@@ -255,8 +254,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0
   },
   subtitle: {
+    ...type.navSubtitle,
     color: colors.textSecondary,
-    fontSize: 12,
     flexShrink: 1
   },
   titleButton: {

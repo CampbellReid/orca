@@ -125,7 +125,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   // Rows draw the group themselves so a long list stays one virtualized FlatList.
   cell: {
     marginHorizontal: spacing.lg,
-    backgroundColor: colors.bgPanel,
+    backgroundColor: colors.sheetGroup,
     overflow: 'hidden'
   },
   first: { borderTopLeftRadius: radii.surface, borderTopRightRadius: radii.surface },
@@ -135,6 +135,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   hairline: {
     height: StyleSheet.hairlineWidth,
     marginLeft: LIST_LEADING_INSET,
-    backgroundColor: colors.borderSubtle
+    backgroundColor: colors.separator
   }
 }))

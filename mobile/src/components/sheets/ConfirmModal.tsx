@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { spacing, radii, typography } from '../../theme/mobile-theme'
+import { spacing, radii, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { BottomDrawer } from '../bottom-drawer/BottomDrawer'
 
@@ -94,21 +94,21 @@ export function ConfirmContent({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  // The text sits on the sheet's header edge (its groups' row text), the buttons on the groups' edge.
   content: {
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg
   },
   media: { alignItems: 'center', marginBottom: spacing.md },
   centred: { textAlign: 'center' },
   title: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...type.navTitle,
     color: colors.textPrimary
   },
   message: {
-    fontSize: typography.bodySize,
+    ...type.footnote,
     color: colors.textSecondary,
-    marginTop: spacing.xs,
-    lineHeight: 20
+    marginTop: spacing.xs
   },
   buttons: {
     flexDirection: 'row',
@@ -133,19 +133,16 @@ const stylesSheet = themedStyleSheet((colors) => ({
     opacity: 0.7
   },
   cancelText: {
-    fontSize: typography.bodySize,
-    fontWeight: '600',
+    ...type.button,
     color: colors.textSecondary
   },
   confirmText: {
-    fontSize: typography.bodySize,
-    fontWeight: '600',
+    ...type.button,
     color: colors.bgBase
   },
   // The desktop's destructive-foreground: dark ink on dark's light red, white on light's.
   destructiveText: {
-    fontSize: typography.bodySize,
-    fontWeight: '600',
+    ...type.button,
     color: colors.onStatusRed
   }
 }))

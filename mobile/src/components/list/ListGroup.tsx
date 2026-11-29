@@ -2,8 +2,8 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react-native'
 import { DisclosureChevron } from './DisclosureChevron'
-import { triggerSelection } from '../../platform/haptics/haptics'
-import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
+import { triggerMediumImpact, triggerSelection } from '../../platform/haptics/haptics'
+import { feedback, radii, spacing, type, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MiddleEllipsisText } from '../text/MiddleEllipsisText'
@@ -43,7 +43,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderSubtle
+    backgroundColor: colors.separator
   }
 }))
 
@@ -116,15 +116,15 @@ const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.xsm,
     paddingHorizontal: LIST_ROW_PADDING,
     paddingTop: spacing.lg,
-    paddingBottom: 6
+    paddingBottom: spacing.xsm
   },
   toggle: { minHeight: 44, paddingBottom: spacing.xs },
   first: { paddingTop: spacing.xs },
   pressed: { opacity: 0.6 },
-  title: { fontSize: 13, fontWeight: '500', color: colors.textSecondary, flexShrink: 1 },
+  title: { ...type.sectionHeader, color: colors.textSecondary, flexShrink: 1 },
   spacer: { flex: 1 }
 }))
 
@@ -174,7 +174,9 @@ type ListRowProps = {
   destructive?: boolean
   /** An action, not a setting (e.g. "Open sign-in page"): the title in the accent, like Home's "Pair a desktop". */
   accent?: boolean
-  /** Something new to read: the title bolder. */
+  /** 'settings' (default) keeps the title at 400; 'content' (an item in a list of things) sets it at 500. */
+  emphasis?: 'settings' | 'content'
+  /** Something new to read: the title at 600. */
   strong?: boolean
   onPress?: () => void
   onLongPress?: () => void
@@ -213,6 +215,7 @@ export function ListRow({
   checked,
   destructive = false,
   accent = false,
+  emphasis = 'settings',
   strong = false,
   onPress,
   onLongPress,
@@ -233,7 +236,7 @@ export function ListRow({
   ]
   const titleStyle = [
     listRowStyles.title,
-    subtitle !== undefined && listRowStyles.titleEmphasis,
+    emphasis === 'content' && listRowStyles.titleContent,
     strong && listRowStyles.titleStrong,
     destructive && listRowStyles.titleDestructive,
     accent && listRowStyles.titleAccent
@@ -322,12 +325,19 @@ export function ListRow({
     <Pressable
       onPress={() => {
         // Picking a new option ticks; re-tapping the picked one or opening a screen doesn't.
-        if (selected === false) {
+        if (selected === false || checked !== undefined) {
           triggerSelection()
         }
         onPress()
       }}
-      onLongPress={onLongPress}
+      onLongPress={
+        onLongPress
+          ? () => {
+              triggerMediumImpact()
+              onLongPress()
+            }
+          : undefined
+      }
       delayLongPress={onLongPress ? 400 : undefined}
       disabled={inertState.disabled}
       accessibilityRole={accessibilityRole ?? (selected === undefined ? 'button' : 'radio')}
@@ -388,15 +398,15 @@ const listRowStylesSheet = themedStyleSheet((colors) => ({
     color: colors.textMuted,
     fontVariant: ['tabular-nums']
   },
-  title: { fontSize: 15, color: colors.textPrimary },
-  titleEmphasis: { fontWeight: '500' },
+  title: { ...type.rowTitle, fontWeight: '400', color: colors.textPrimary },
+  titleContent: { fontWeight: '500' },
   titlePrefix: { color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  titleStrong: { fontWeight: '700' },
+  titleStrong: { fontWeight: '600' },
   titleDestructive: { color: colors.statusRed },
   titleAccent: { color: colors.accentBlue },
-  subtitle: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
+  subtitle: { ...type.rowSubtitle, color: colors.textSecondary, flexShrink: 1 },
   subtitleMono: { fontFamily: typography.monoFamily },
-  value: { fontSize: 15, color: colors.textSecondary, flexShrink: 1, maxWidth: 180 },
+  value: { ...type.rowValue, color: colors.textSecondary, flexShrink: 1, maxWidth: 180 },
   checkSpace: { width: 17 },
   withIcon: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minWidth: 0 },
   shrink: { flexShrink: 1 }

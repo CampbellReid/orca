@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
 import { useReducedMotionEnabled } from '../../platform/accessibility/use-reduced-motion'
-import { feedback, radii, spacing } from '../../theme/mobile-theme'
+import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { BOTTOM_DRAWER_EASING } from '../bottom-drawer/bottom-drawer-constants'
@@ -295,8 +295,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.accentBlue
   },
   badgeText: {
-    color: colors.onAccent,
-    fontSize: 11,
-    fontWeight: '700'
+    ...type.badge,
+    color: colors.onAccent
   }
 }))
