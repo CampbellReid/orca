@@ -7,7 +7,7 @@ import type {
 import type { ConnectionState } from '../../../transport/connection/connection-state'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { useClipboardWriter } from '../../../platform/clipboard/clipboard'
-import { triggerSuccess } from '../../../platform/haptics/haptics'
+import { triggerError, triggerSelection } from '../../../platform/haptics/haptics'
 import { formatDiffComments } from '../../../../../src/shared/file-review/diff-comments-format'
 import {
   clearSentMobileDiffComments,
@@ -69,6 +69,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
       try {
         await clipboard.writeText(formatDiffComments(comments))
       } catch (err) {
+        triggerError()
         setActionError(
           err instanceof Error
             ? err.message
@@ -79,7 +80,6 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
         )
         return
       }
-      triggerSuccess()
       setActionError(
         translate('session.useDiffReviewSendActions.notesCopied', 'Review notes copied')
       )
@@ -119,32 +119,36 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
   // From the picker, a send closes it; a direct send has no picker and must not close one opened meanwhile.
   const sendPromptToTerminal = useCallback(
     async (terminal: string, comments: readonly DiffComment[], fromPicker = true) => {
-      if (!client || connState !== 'connected') {
-        throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
-      }
-      // Heal by terminal handle so native-chat image leftovers cannot join review notes.
-      if (!(await healMobileNativeChatStaleInput({ client, terminal, deviceToken: null }))) {
-        throw new Error(
+      try {
+        if (!client || connState !== 'connected') {
+          throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
+        }
+        triggerSelection()
+        // Heal by terminal handle so native-chat image leftovers cannot join review notes.
+        if (!(await healMobileNativeChatStaleInput({ client, terminal, deviceToken: null }))) {
+          throw new Error(
+            translate('session.useDiffReviewSendActions.sendFailed', 'Failed to send notes')
+          )
+        }
+        const response = await reviewTerminalSendRun.request(client, {
+          terminal,
+          text: formatDiffComments(comments),
+          enter: true
+        })
+        const accepted = interpretOrThrowRefusalMessage(
+          () => reviewTerminalSendRun.interpret(response),
           translate('session.useDiffReviewSendActions.sendFailed', 'Failed to send notes')
         )
+        if (!accepted) {
+          throw new Error(
+            translate('session.useDiffReviewSendActions.inputLocked', 'Terminal input is locked')
+          )
+        }
+        await markNotesSent(comments)
+      } catch (err) {
+        triggerError()
+        throw err
       }
-      const response = await reviewTerminalSendRun.request(client, {
-        terminal,
-        text: formatDiffComments(comments),
-        enter: true
-      })
-      let accepted
-      accepted = interpretOrThrowRefusalMessage(
-        () => reviewTerminalSendRun.interpret(response),
-        translate('session.useDiffReviewSendActions.sendFailed', 'Failed to send notes')
-      )
-      if (!accepted) {
-        throw new Error(
-          translate('session.useDiffReviewSendActions.inputLocked', 'Terminal input is locked')
-        )
-      }
-      await markNotesSent(comments)
-      triggerSuccess()
       setActionError(translate('session.useDiffReviewSendActions.notesSent', 'Review notes sent'))
       if (fromPicker) {
         closeSheet('send')
@@ -158,6 +162,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
       // Report instead of throwing because the sheet drops the promise.
       if (!client || connState !== 'connected') {
         closeSheet('send')
+        triggerError()
         setActionError(translate('common.waitingForHost', 'Waiting for host…'))
         return
       }
@@ -165,6 +170,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
         return
       }
       agentLaunchInFlightRef.current = true
+      triggerSelection()
       // Close the sheet before a long launch so progress stays visible.
       closeSheet('send')
       setActionError(
@@ -185,10 +191,12 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
         agentLaunchInFlightRef.current = false
       }
       if (result.kind === 'not-started' || result.kind === 'unconfirmed') {
+        triggerError()
         setActionError(result.message)
         return
       }
       if (result.kind === 'prompt-not-sent') {
+        triggerError()
         // Notes stay unsent so Copy Notes and a later send still carry them.
         setActionError(
           translate(
@@ -199,7 +207,6 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
         return
       }
       await markNotesSent(comments)
-      triggerSuccess()
       // Warnings describe successful launches, so append them to success feedback.
       setActionError(
         result.warning
@@ -273,6 +280,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
       try {
         terminals = listed ?? (await loadTerminals())
       } catch (err) {
+        triggerError()
         setActionError(
           err instanceof Error
             ? err.message
