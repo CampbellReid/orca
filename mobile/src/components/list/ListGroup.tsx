@@ -56,8 +56,10 @@ type SectionHeaderProps = {
   accessibilityLabel?: string
   /** A small mark before the title, e.g. the agent a section belongs to. */
   icon?: ReactNode
-  /** Right-aligned, e.g. "Optional" or a compact action. */
+  /** Right-aligned words inside the header, e.g. "Optional"; read as part of it. */
   trailing?: ReactNode
+  /** A control at the header's end, e.g. a + button: its own screen-reader stop, outside the toggle. */
+  action?: ReactNode
   /** Makes the header a disclosure button whose chevron turns with the state. */
   expanded?: boolean
   onToggle?: () => void
@@ -72,6 +74,7 @@ export function SectionHeader({
   accessibilityLabel,
   icon,
   trailing,
+  action,
   expanded,
   onToggle,
   first = false
@@ -95,34 +98,48 @@ export function SectionHeader({
   )
   if (onToggle === undefined) {
     return (
-      <View
-        style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}
-        accessible={accessibilityLabel !== undefined}
-        accessibilityRole={accessibilityLabel !== undefined ? 'header' : undefined}
-        accessibilityLabel={accessibilityLabel}
-      >
-        {label}
+      <View style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}>
+        <View
+          style={sectionHeaderStyles.label}
+          accessible={accessibilityLabel !== undefined}
+          accessibilityRole={accessibilityLabel !== undefined ? 'header' : undefined}
+          accessibilityLabel={accessibilityLabel}
+        >
+          {label}
+        </View>
+        {action}
       </View>
     )
   }
+  // Toggle, action and chevron are siblings so a screen reader reaches the action; each fills the 44 pt band.
+  const band = [sectionHeaderStyles.toggleBand, first && sectionHeaderStyles.first]
   return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ expanded: expanded === true }}
-      style={({ pressed }) => [
-        sectionHeaderStyles.header,
-        sectionHeaderStyles.toggle,
-        first && sectionHeaderStyles.first,
-        pressed && sectionHeaderStyles.pressed
-      ]}
-    >
-      {label}
-      <DisclosureChevron expanded={expanded === true} collapsedDeg={-90} expandedDeg={0}>
-        <ChevronDown size={15} color={colors.textMuted} strokeWidth={2.2} />
-      </DisclosureChevron>
-    </Pressable>
+    <View style={[sectionHeaderStyles.header, sectionHeaderStyles.toggleRow]}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ expanded: expanded === true }}
+        style={({ pressed }) => [
+          sectionHeaderStyles.label,
+          ...band,
+          pressed && sectionHeaderStyles.pressed
+        ]}
+      >
+        {label}
+      </Pressable>
+      {action ? <View style={band}>{action}</View> : null}
+      <Pressable
+        onPress={onToggle}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={({ pressed }) => [...band, pressed && sectionHeaderStyles.pressed]}
+      >
+        <DisclosureChevron expanded={expanded === true} collapsedDeg={-90} expandedDeg={0}>
+          <ChevronDown size={15} color={colors.textMuted} strokeWidth={2.2} />
+        </DisclosureChevron>
+      </Pressable>
+    </View>
   )
 }
 
@@ -135,16 +152,19 @@ const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xsm
   },
-  toggle: { minHeight: 44, paddingBottom: spacing.xs },
+  toggleRow: { alignItems: 'stretch', paddingTop: 0, paddingBottom: 0 },
+  // The label's spacer takes the free width, so centring only moves the chevron and action, vertically.
+  toggleBand: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs
+  },
+  label: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.xsm },
   first: { paddingTop: spacing.xs },
   pressed: { opacity: 0.6 },
   title: { ...type.sectionHeader, color: colors.textSecondary, flexShrink: 1 },
-  count: {
-    ...type.sectionHeader,
-    fontWeight: '400',
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums']
-  },
+  count: { ...type.footnote, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   spacer: { flex: 1 }
 }))
 
@@ -153,8 +173,7 @@ type ListRowProps = {
   title: string
   /** The title is a sentence (a fact, a message) and wraps rather than cutting off. */
   wrapTitle?: boolean
-  /** A long title loses its middle, not its end; 'email' keeps the name before "@" whole, since that
-   *  is what tells accounts on one domain apart. */
+  /** A long title loses its middle; 'email' keeps the name before "@", which tells same-domain accounts apart. */
   titleEllipsis?: 'middle' | 'email'
   subtitle?: string
   /** The subtitle is code, e.g. a command, and is set in the monospace face. */
