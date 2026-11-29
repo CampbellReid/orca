@@ -4,7 +4,7 @@ import type {
   DiffComment,
   MobileDiffReviewState
 } from '../../../../../src/shared/file-review/diff-comment-types'
-import { triggerError, triggerSuccess } from '../../../platform/haptics/haptics'
+import { triggerError, triggerSelection } from '../../../platform/haptics/haptics'
 import type { ConnectionState } from '../../../transport/connection/connection-state'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { interpretOrThrowRefusalMessage } from '../../../transport/rpc/rpc-refusal-message'
@@ -142,7 +142,6 @@ export function useMobileDiffReviewCommentActions(input: CommentActionsInput) {
             state.comments === comments ? { ...state, comments: savedComments } : state
           )
         }
-        triggerSuccess()
       } catch (err) {
         // A newer save already carries this one's change; rolling back would erase that newer state.
         if (previous.kind === 'ready' && seq === saveSeqRef.current) {
@@ -199,6 +198,7 @@ export function useMobileDiffReviewCommentActions(input: CommentActionsInput) {
     if (!result.comment) {
       return
     }
+    triggerSelection()
     await saveCommentsAndReviewState(result.comments, screenState.reviewState)
     closeComposer()
     if (composer.mode === 'create') {
@@ -223,6 +223,7 @@ export function useMobileDiffReviewCommentActions(input: CommentActionsInput) {
       screenState.comments,
       new Set([composer.comment.id])
     )
+    triggerSelection()
     await saveCommentsAndReviewState(nextComments, screenState.reviewState)
     closeComposer()
   }, [closeComposer, composer, saveCommentsAndReviewState, screenState])
@@ -230,6 +231,7 @@ export function useMobileDiffReviewCommentActions(input: CommentActionsInput) {
   // Resolves whether the file is now viewed: on GitHub for a PR file, otherwise in the phone's review state.
   const setItemViewed = useCallback(
     async (item: MobileDiffReviewQueueItem, viewed: boolean): Promise<boolean> => {
+      triggerSelection()
       const remote = remoteViewed(item, viewed)
       if (remote) {
         return remote
