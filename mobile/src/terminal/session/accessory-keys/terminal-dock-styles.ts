@@ -1,13 +1,16 @@
 import { StyleSheet } from 'react-native'
 import { feedback, radii, spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
+import { composerInputStylesSheet } from '../../../components/composer-input/composer-input-styles'
 
-const KEY_HEIGHT = 32
-const KEY_ROW_HEIGHT = 46
+const KEY_HEIGHT = 36
+const KEY_ROW_HEIGHT = 44
 const KEY_GAP = spacing.sm
-// One key holds all four arrows, so they fit on screen next to Esc, Tab, Ctrl and Alt.
-const ARROW_SEGMENT_WIDTH = 28
+// One key holds all four arrows as square segments, so they fit on screen next to Esc, Tab, Ctrl and Alt.
+const ARROW_SEGMENT_WIDTH = KEY_HEIGHT
 const KEY_RADIUS = radii.control
+/** The fade where the scrolling keys pass under the pinned ⋯. */
+export const KEY_FADE = spacing.lg
 // The smart group wraps its keys with this much room on each side, inside the same row.
 const SMART_GROUP_INSET = spacing.xs
 
@@ -17,7 +20,7 @@ export const TERMINAL_ARROW_HIT_SLOP = {
   bottom: (KEY_ROW_HEIGHT - KEY_HEIGHT) / 2
 } as const
 
-/** Grows each 32 pt key to the row's height and halfway into its neighbours' gaps. */
+/** Grows each key to the row's height and halfway into its neighbours' gaps. */
 export const TERMINAL_KEY_HIT_SLOP = {
   top: (KEY_ROW_HEIGHT - KEY_HEIGHT) / 2,
   bottom: (KEY_ROW_HEIGHT - KEY_HEIGHT) / 2,
@@ -27,7 +30,7 @@ export const TERMINAL_KEY_HIT_SLOP = {
 
 const key = {
   height: KEY_HEIGHT,
-  minWidth: 34,
+  minWidth: KEY_HEIGHT,
   paddingHorizontal: 9,
   borderRadius: KEY_RADIUS,
   flexDirection: 'row',
@@ -36,39 +39,40 @@ const key = {
   gap: 5
 } as const
 
-export const terminalDockStylesSheet = themedStyleSheet((colors) => ({
+// The chat composer's bottom on the session ground: key caps float above the same pill, no bar.
+export const terminalDockStylesSheet = themedStyleSheet((colors, scheme) => ({
   dock: {
     zIndex: 20,
-    backgroundColor: colors.bgPanel
+    paddingTop: spacing.xsm,
+    backgroundColor: colors.chatCanvas
   },
   inputBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
-  },
-  liveField: {
-    flex: 1,
-    minWidth: 0
+    ...composerInputStylesSheet.resolve(scheme).pillBox,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm
   },
   keyRow: {
     height: KEY_ROW_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: KEY_GAP,
-    paddingHorizontal: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
-    backgroundColor: colors.bgPanel
+    paddingRight: spacing.md,
+    marginBottom: spacing.xs
   },
   keyScroll: {
     flex: 1,
-    minWidth: 0
+    minWidth: 0,
+    alignSelf: 'stretch'
   },
+  keyScrollView: {
+    flex: 1
+  },
+  // Keys scroll to the screen edge but rest on the pill's left edge, and the last one clears the fade.
   keyScrollContent: {
     alignItems: 'center',
     gap: KEY_GAP,
+    paddingLeft: spacing.md,
+    paddingRight: KEY_FADE,
     paddingVertical: (KEY_ROW_HEIGHT - KEY_HEIGHT) / 2
   },
   key: {

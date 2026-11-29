@@ -15,7 +15,9 @@ import {
   TERMINAL_ACCESSORY_KEY_DEFINITIONS,
   terminalAccessoryKeyAccessibilityLabel
 } from '../../key-input/terminal-key-definitions'
+import { MobileEdgeFade } from '../../../components/list/MobileEdgeFade'
 import {
+  KEY_FADE,
   TERMINAL_ARROW_HIT_SLOP,
   TERMINAL_KEY_HIT_SLOP,
   terminalDockStylesSheet
@@ -181,101 +183,107 @@ export function MobileSessionAccessoryKeys({
   return (
     <View ref={keepsKeyboard} style={styles.keyRow} {...touch.rowTouchHandlers}>
       {/* Why: default tap handling makes the first key tap dismiss the keyboard and get swallowed (#5106). */}
-      <ScrollView
-        ref={scrollRef}
-        style={styles.keyScroll}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.keyScrollContent}
-        keyboardShouldPersistTaps="always"
-        onScroll={touch.onScroll}
-        scrollEventThrottle={16}
-      >
-        {smartKeys ? (
-          <MobileSessionSmartKeys
-            keySet={smartKeys}
+      <View style={styles.keyScroll}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.keyScrollView}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.keyScrollContent}
+          keyboardShouldPersistTaps="always"
+          onScroll={touch.onScroll}
+          scrollEventThrottle={16}
+        >
+          {smartKeys ? (
+            <MobileSessionSmartKeys
+              keySet={smartKeys}
+              disabled={!canSend}
+              onPressIn={(key) => touch.arm(`smart:${key.id}`)}
+              onPress={(key, event) =>
+                touch.fire(`smart:${key.id}`, event, () => sendSmartKey(key))
+              }
+            />
+          ) : null}
+          {LEADING_KEYS.map(builtInKey)}
+          <MobileSessionLatchKeys
+            modifiers={dockKeys.modifiers}
             disabled={!canSend}
-            onPressIn={(key) => touch.arm(`smart:${key.id}`)}
-            onPress={(key, event) => touch.fire(`smart:${key.id}`, event, () => sendSmartKey(key))}
+            onPressIn={() => touch.arm('latch')}
+            onPress={(modifier, event) =>
+              touch.fire('latch', event, () => dockKeys.tapModifier(modifier))
+            }
           />
-        ) : null}
-        {LEADING_KEYS.map(builtInKey)}
-        <MobileSessionLatchKeys
-          modifiers={dockKeys.modifiers}
-          disabled={!canSend}
-          onPressIn={() => touch.arm('latch')}
-          onPress={(modifier, event) =>
-            touch.fire('latch', event, () => dockKeys.tapModifier(modifier))
-          }
-        />
-        <View style={[styles.arrowCluster, !canSend && styles.disabled]}>
-          {ARROW_KEYS.map((key, index) => (
+          <View style={[styles.arrowCluster, !canSend && styles.disabled]}>
+            {ARROW_KEYS.map((key, index) => (
+              <Pressable
+                key={key.id}
+                style={({ pressed }) => [
+                  styles.arrowKey,
+                  index > 0 && styles.arrowKeyDivided,
+                  pressed && styles.arrowKeyPressed
+                ]}
+                hitSlop={{
+                  ...TERMINAL_ARROW_HIT_SLOP,
+                  left: index === 0 ? TERMINAL_KEY_HIT_SLOP.left : 0,
+                  right: index === ARROW_KEYS.length - 1 ? TERMINAL_KEY_HIT_SLOP.right : 0
+                }}
+                {...builtInPressProps(key)}
+              >
+                <Text style={styles.keyText}>{key.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {builtInKey(BACKSPACE_KEY)}
+          {canPaste && (
             <Pressable
-              key={key.id}
-              style={({ pressed }) => [
-                styles.arrowKey,
-                index > 0 && styles.arrowKeyDivided,
-                pressed && styles.arrowKeyPressed
-              ]}
-              hitSlop={{
-                ...TERMINAL_ARROW_HIT_SLOP,
-                left: index === 0 ? TERMINAL_KEY_HIT_SLOP.left : 0,
-                right: index === ARROW_KEYS.length - 1 ? TERMINAL_KEY_HIT_SLOP.right : 0
-              }}
-              {...builtInPressProps(key)}
-            >
-              <Text style={styles.keyText}>{key.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {builtInKey(BACKSPACE_KEY)}
-        {canPaste && (
-          <Pressable
-            style={keyStyle}
-            disabled={!canSend}
-            hitSlop={TERMINAL_KEY_HIT_SLOP}
-            onPressIn={() => touch.arm('paste')}
-            onPress={(event) => touch.fire('paste', event, () => void handlePaste())}
-            accessibilityRole="button"
-            accessibilityLabel={t(
-              'session.accessoryKeys.pasteFromClipboard',
-              'Paste from clipboard'
-            )}
-          >
-            <ClipboardPaste size={15} color={colors.textPrimary} strokeWidth={2} />
-          </Pressable>
-        )}
-        {customKeys
-          .filter((key) => key.visible !== false)
-          .map((key) => (
-            <Pressable
-              key={key.id}
-              style={({ pressed }) => [...keyStyle({ pressed }), styles.customKey]}
+              style={keyStyle}
               disabled={!canSend}
               hitSlop={TERMINAL_KEY_HIT_SLOP}
-              onPressIn={() => touch.arm(key.id)}
-              onPress={(event) =>
-                touch.fire(key.id, event, () => void handleAccessoryKey({ bytes: key.bytes }))
-              }
-              onLongPress={() => {
-                triggerMediumImpact()
-                setDeleteKeyTarget(key)
-              }}
-              delayLongPress={400}
+              onPressIn={() => touch.arm('paste')}
+              onPress={(event) => touch.fire('paste', event, () => void handlePaste())}
               accessibilityRole="button"
-              accessibilityLabel={sendKeyLabel(key.label)}
-              accessibilityHint={t(
-                'session.terminalMoreKeys.deleteKeyHint',
-                'Long press to delete this key'
+              accessibilityLabel={t(
+                'session.accessoryKeys.pasteFromClipboard',
+                'Paste from clipboard'
               )}
             >
-              <Text style={styles.keyText} numberOfLines={1}>
-                {key.label}
-              </Text>
+              <ClipboardPaste size={15} color={colors.textPrimary} strokeWidth={2} />
             </Pressable>
-          ))}
-      </ScrollView>
+          )}
+          {customKeys
+            .filter((key) => key.visible !== false)
+            .map((key) => (
+              <Pressable
+                key={key.id}
+                style={({ pressed }) => [...keyStyle({ pressed }), styles.customKey]}
+                disabled={!canSend}
+                hitSlop={TERMINAL_KEY_HIT_SLOP}
+                onPressIn={() => touch.arm(key.id)}
+                onPress={(event) =>
+                  touch.fire(key.id, event, () => void handleAccessoryKey({ bytes: key.bytes }))
+                }
+                onLongPress={() => {
+                  triggerMediumImpact()
+                  setDeleteKeyTarget(key)
+                }}
+                delayLongPress={400}
+                accessibilityRole="button"
+                accessibilityLabel={sendKeyLabel(key.label)}
+                accessibilityHint={t(
+                  'session.terminalMoreKeys.deleteKeyHint',
+                  'Long press to delete this key'
+                )}
+              >
+                <Text style={styles.keyText} numberOfLines={1}>
+                  {key.label}
+                </Text>
+              </Pressable>
+            ))}
+        </ScrollView>
+        {/* Keys fade out before the pinned ⋯ instead of being cut under it. */}
+        <MobileEdgeFade edge="right" size={KEY_FADE} color={colors.chatCanvas} />
+      </View>
       {/* Pinned outside the scroll, so the rest of the keys are always one tap away. */}
       <Pressable
         style={({ pressed }) => [styles.key, pressed && styles.keyPressed]}

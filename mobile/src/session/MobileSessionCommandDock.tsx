@@ -30,7 +30,7 @@ import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-c
 // Native iOS reports the lift as the keyboard starts its 250 ms move; Android and the page (even on an iPhone) report it once it has landed.
 const IOS_KEYBOARD_MOTION_MS = 250
 
-// The key row above one live field: every letter typed goes straight to the terminal, shell or agent.
+// The key row above one live field in the chat composer's pill: every letter typed goes straight to the terminal, shell or agent.
 export function MobileSessionCommandDock({ controller }: { controller: MobileSessionController }) {
   const inputStyles = useThemedStyles(composerInputStylesSheet)
   const dockStyles = useThemedStyles(terminalDockStylesSheet)
@@ -135,7 +135,6 @@ function LiveInputField({
   trailing: ReactNode
 }) {
   const inputStyles = useThemedStyles(composerInputStylesSheet)
-  const dockStyles = useThemedStyles(terminalDockStylesSheet)
   const t = useMobileTranslation()
   const {
     liveInputCapture,
@@ -151,8 +150,9 @@ function LiveInputField({
   return (
     <TextField
       inputRef={bindLiveInputField}
-      monospace
-      style={[inputStyles.filledField, dockStyles.liveField]}
+      // The chat field's face for the placeholder and the line too: switching faces on the first
+      // character would land mid-composition for an IME.
+      style={inputStyles.pillField}
       trailing={trailing}
       value={text}
       onChange={(event) => {
