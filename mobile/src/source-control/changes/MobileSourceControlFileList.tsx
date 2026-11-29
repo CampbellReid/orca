@@ -12,6 +12,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { stylesSheet } from '../mobile-source-control-styles'
 import { hubStylesSheet } from '../panel/mobile-source-control-hub-styles'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { LeavingFileRow, MovingFileRow, useFileRowMoves, type FileRowMove } from './file-row-moves'
 
 type FileEntry = MobileGitStatusEntryView | MobileBranchEntryView
 function isWorkingTreeEntry(entry: FileEntry): entry is MobileGitStatusEntryView {
@@ -23,6 +24,12 @@ type FileSection = {
   title: string
   trailing?: ReactNode
   data: readonly FileEntry[]
+}
+
+const NO_ENTRIES: readonly FileEntry[] = []
+
+function fileEntryKey(item: FileEntry): string {
+  return `${isWorkingTreeEntry(item) ? item.area : 'committed'}:${item.path}:${item.oldPath ?? ''}`
 }
 
 export type FileListState = FileRowState &
@@ -44,7 +51,8 @@ export function MobileSourceControlFileList({
   state,
   header,
   bottomInset,
-  stageAllInBar = false
+  stageAllInBar = false,
+  animateMoves
 }: {
   state: FileListState
   /** The status line, Commits row and conflict banner above the sections. */
@@ -52,6 +60,8 @@ export function MobileSourceControlFileList({
   /** Clears the next-step bar the panel floats over the list. */
   bottomInset: number
   stageAllInBar?: boolean
+  /** Off while the list is hidden, so it does no motion work nobody sees. */
+  animateMoves: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const hubStyles = useThemedStyles(hubStylesSheet)
@@ -65,9 +75,9 @@ export function MobileSourceControlFileList({
     <Pressable
       onPress={onPress}
       disabled={busy || !enabled}
-      hitSlop={8}
       accessibilityRole="button"
       style={({ pressed }) => [
+        styles.sectionActionTarget,
         (busy || !enabled) && styles.iconButtonDisabled,
         pressed && styles.sectionActionPressed
       ]}
@@ -98,8 +108,9 @@ export function MobileSourceControlFileList({
       key: section.id,
       title: `${title} ${section.data.length}`,
       trailing:
-        section.id === 'unstaged' || (section.id === 'conflicts' && stageAllOnConflicts) ? (
-          stageAllAction
+        (section.id === 'unstaged' || (section.id === 'conflicts' && stageAllOnConflicts)) &&
+        stageAllAction ? (
+          <View style={styles.sectionActions}>{stageAllAction}</View>
         ) : section.id === 'staged' ? (
           <View style={styles.sectionActions}>
             {stageAllOnStaged ? stageAllAction : null}
@@ -130,25 +141,29 @@ export function MobileSourceControlFileList({
           })}
         </Text>
       ) : undefined,
-      data: ready ? state.branchEntries : []
+      data: ready ? state.branchEntries : NO_ENTRIES
     })
   }
+  const movingSections = useFileRowMoves(sections, fileEntryKey, animateMoves)
   return (
-    <SectionList<FileEntry, FileSection>
+    <SectionList<FileRowMove<FileEntry>, FileSection & { data: FileRowMove<FileEntry>[] }>
       style={hubStyles.tabBody}
-      sections={sections}
+      sections={movingSections}
       extraData={colorScheme}
       ListHeaderComponent={<>{header}</>}
-      renderItem={({ item }) =>
-        isWorkingTreeEntry(item) ? (
+      renderItem={({ item: { item, leaving, arriving } }) => {
+        const row = isWorkingTreeEntry(item) ? (
           <ChangeFileRow item={item} state={state} />
         ) : (
           <BranchFileRow entry={item} state={state} />
         )
-      }
-      keyExtractor={(item) =>
-        `${isWorkingTreeEntry(item) ? item.area : 'committed'}:${item.path}:${item.oldPath ?? ''}`
-      }
+        return leaving ? (
+          <LeavingFileRow>{row}</LeavingFileRow>
+        ) : (
+          <MovingFileRow arriving={arriving}>{row}</MovingFileRow>
+        )
+      }}
+      keyExtractor={(move) => move.key}
       renderSectionHeader={({ section }) => (
         <View>
           <View style={styles.sectionHeaderBleed}>
