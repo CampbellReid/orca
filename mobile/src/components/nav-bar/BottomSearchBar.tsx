@@ -53,6 +53,8 @@ type BottomSearchBarProps = {
   accessibilityLabel?: string
   /** Pinned under a sheet's page: the sheet insets its sides and rides the keyboard, and the fade is the sheet's colour. */
   inSheet?: boolean
+  /** Over a grouped page (grey under white groups): the fade is the page's grey. */
+  grouped?: boolean
 }
 
 // Search lives under the thumb on every list screen: a wide field, with a filter button and the primary action beside it.
@@ -71,15 +73,16 @@ export function BottomSearchBar({
   hasSearch,
   editable,
   accessibilityLabel,
-  inSheet = false
+  inSheet = false,
+  grouped = false
 }: BottomSearchBarProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const keyboardHeight = useKeyboardOcclusion()
   const keyboardUp = keyboardHeight > 0
-  const fadeId = inSheet ? `${FADE_ID}-sheet` : FADE_ID
-  const fadeColor = inSheet ? colors.sheetSurface : colors.bgBase
+  const fadeId = inSheet ? `${FADE_ID}-sheet` : grouped ? `${FADE_ID}-grouped` : FADE_ID
+  const fadeColor = inSheet ? colors.sheetSurface : grouped ? colors.groupedPage : colors.bgBase
   const [focused, setFocused] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   const coveredHeight = barHeight + (inSheet ? 0 : keyboardHeight)

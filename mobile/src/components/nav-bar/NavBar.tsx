@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import {
   Animated,
   Pressable,
@@ -14,7 +14,7 @@ import { pressedStyle, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useWorkingSweep } from '../motion/use-working-motion'
-import { NAV_BAR_BUTTON_SIZE } from './NavBarButton'
+import { NAV_BAR_BUTTON_SIZE, NavBarButtonOnSheetContext } from './NavBarButton'
 
 export const NAV_BAR_HEIGHT = 52
 
@@ -33,6 +33,8 @@ type NavBarProps = {
   /** A switcher or filter row under the title; it shares the bar's band, so the list slides under both. */
   accessory?: ReactNode
   style?: StyleProp<ViewStyle>
+  /** On a grouped page (grey under white groups): the bar takes the page's grey, and its buttons a fill that reads on it. */
+  grouped?: boolean
   /** From useCollapsingTitle: the title waits until the list's PageTitle has scrolled under the bar. */
   titleOpacity?: Animated.AnimatedInterpolation<number>
   dividerOpacity?: Animated.AnimatedInterpolation<number>
@@ -50,56 +52,70 @@ export function NavBar({
   trailing,
   accessory,
   style,
+  grouped = false,
   titleOpacity,
   dividerOpacity,
   refreshing = false
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
+  const onSheet = useContext(NavBarButtonOnSheetContext)
   return (
-    <View style={[styles.chrome, dividerOpacity && styles.chromeWithoutDivider, style]}>
-      <View style={styles.bar}>
-        <View style={styles.side}>{leading}</View>
-        <Animated.View style={[styles.center, titleOpacity && { opacity: titleOpacity }]}>
-          {center ?? (
-            <>
-              {title !== undefined && titleLeading ? (
-                <View style={styles.titleRow}>
-                  {titleLeading}
-                  <Text
-                    style={[styles.title, styles.titleButtonText]}
-                    numberOfLines={1}
-                    accessibilityRole="header"
-                  >
+    <NavBarButtonOnSheetContext value={grouped || onSheet}>
+      <View
+        style={[
+          styles.chrome,
+          grouped && styles.chromeGrouped,
+          dividerOpacity && styles.chromeWithoutDivider,
+          style
+        ]}
+      >
+        <View style={styles.bar}>
+          <View style={styles.side}>{leading}</View>
+          <Animated.View style={[styles.center, titleOpacity && { opacity: titleOpacity }]}>
+            {center ?? (
+              <>
+                {title !== undefined && titleLeading ? (
+                  <View style={styles.titleRow}>
+                    {titleLeading}
+                    <Text
+                      style={[styles.title, styles.titleButtonText]}
+                      numberOfLines={1}
+                      accessibilityRole="header"
+                    >
+                      {title}
+                    </Text>
+                  </View>
+                ) : title !== undefined ? (
+                  <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
                     {title}
                   </Text>
-                </View>
-              ) : title !== undefined ? (
-                <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-                  {title}
-                </Text>
-              ) : null}
-              {subtitle !== undefined ? (
-                typeof subtitle === 'string' ? (
-                  <Text style={styles.subtitle} numberOfLines={1}>
-                    {subtitle}
-                  </Text>
-                ) : (
-                  <View style={styles.subtitleRow}>{subtitle}</View>
-                )
-              ) : null}
-            </>
-          )}
-        </Animated.View>
-        <View style={[styles.side, styles.trailing]}>{trailing}</View>
+                ) : null}
+                {subtitle !== undefined ? (
+                  typeof subtitle === 'string' ? (
+                    <Text style={styles.subtitle} numberOfLines={1}>
+                      {subtitle}
+                    </Text>
+                  ) : (
+                    <View style={styles.subtitleRow}>{subtitle}</View>
+                  )
+                ) : null}
+              </>
+            )}
+          </Animated.View>
+          <View style={[styles.side, styles.trailing]}>{trailing}</View>
+        </View>
+        {accessory !== undefined && accessory !== null ? (
+          <View style={styles.accessory}>{accessory}</View>
+        ) : null}
+        {dividerOpacity ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.divider, { opacity: dividerOpacity }]}
+          />
+        ) : null}
+        {refreshing ? <NavBarRefreshLine /> : null}
       </View>
-      {accessory !== undefined && accessory !== null ? (
-        <View style={styles.accessory}>{accessory}</View>
-      ) : null}
-      {dividerOpacity ? (
-        <Animated.View pointerEvents="none" style={[styles.divider, { opacity: dividerOpacity }]} />
-      ) : null}
-      {refreshing ? <NavBarRefreshLine /> : null}
-    </View>
+    </NavBarButtonOnSheetContext>
   )
 }
 
@@ -189,6 +205,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   accessory: {
     paddingBottom: spacing.sm
+  },
+  chromeGrouped: {
+    backgroundColor: colors.groupedPage
   },
   chromeWithoutDivider: {
     borderBottomColor: 'transparent'

@@ -96,6 +96,7 @@ export function MobileTaskRow({
   return (
     <View style={[styles.cell, first && styles.first, last && styles.last]}>
       <ListRow
+        emphasis="content"
         leading={<glyph.icon size={18} color={glyph.color} strokeWidth={2} />}
         title={item.title}
         subtitle={meta}
