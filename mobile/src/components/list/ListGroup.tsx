@@ -2,8 +2,8 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react-native'
 import { DisclosureChevron } from './DisclosureChevron'
-import { triggerSelection } from '../../platform/haptics/haptics'
-import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
+import { triggerMediumImpact, triggerSelection } from '../../platform/haptics/haptics'
+import { feedback, radii, spacing, type, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MiddleEllipsisText } from '../text/MiddleEllipsisText'
@@ -43,17 +43,23 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderSubtle
+    backgroundColor: colors.separator
   }
 }))
 
 // Kept beside ListGroup: as its own module it costs the page bundle a shared chunk under the asset ceiling.
 type SectionHeaderProps = {
   title: string
+  /** How many rows the section holds, drawn right after the title: "acme-web 4". */
+  count?: number
+  /** What a screen reader says for the header; the title by default. */
+  accessibilityLabel?: string
   /** A small mark before the title, e.g. the agent a section belongs to. */
   icon?: ReactNode
-  /** Right-aligned, e.g. "Optional" or a compact action. */
+  /** Right-aligned words inside the header, e.g. "Optional"; read as part of it. */
   trailing?: ReactNode
+  /** A control at the header's end, e.g. a + button: its own screen-reader stop, outside the toggle. */
+  action?: ReactNode
   /** Makes the header a disclosure button whose chevron turns with the state. */
   expanded?: boolean
   onToggle?: () => void
@@ -64,8 +70,11 @@ type SectionHeaderProps = {
 /** A section's label above a ListGroup: 13 pt in sentence case, lined up with the row text. */
 export function SectionHeader({
   title,
+  count,
+  accessibilityLabel,
   icon,
   trailing,
+  action,
   expanded,
   onToggle,
   first = false
@@ -78,6 +87,7 @@ export function SectionHeader({
       <Text style={sectionHeaderStyles.title} numberOfLines={1}>
         {title}
       </Text>
+      {count !== undefined ? <Text style={sectionHeaderStyles.count}>{count}</Text> : null}
       <View style={sectionHeaderStyles.spacer} />
       {typeof trailing === 'string' ? (
         <Text style={sectionHeaderStyles.title}>{trailing}</Text>
@@ -88,27 +98,48 @@ export function SectionHeader({
   )
   if (onToggle === undefined) {
     return (
-      <View style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}>{label}</View>
+      <View style={[sectionHeaderStyles.header, first && sectionHeaderStyles.first]}>
+        <View
+          style={sectionHeaderStyles.label}
+          accessible={accessibilityLabel !== undefined}
+          accessibilityRole={accessibilityLabel !== undefined ? 'header' : undefined}
+          accessibilityLabel={accessibilityLabel}
+        >
+          {label}
+        </View>
+        {action}
+      </View>
     )
   }
+  // Toggle, action and chevron are siblings so a screen reader reaches the action; each fills the 44 pt band.
+  const band = [sectionHeaderStyles.toggleBand, first && sectionHeaderStyles.first]
   return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ expanded: expanded === true }}
-      style={({ pressed }) => [
-        sectionHeaderStyles.header,
-        sectionHeaderStyles.toggle,
-        first && sectionHeaderStyles.first,
-        pressed && sectionHeaderStyles.pressed
-      ]}
-    >
-      {label}
-      <DisclosureChevron expanded={expanded === true} collapsedDeg={-90} expandedDeg={0}>
-        <ChevronDown size={15} color={colors.textMuted} strokeWidth={2.2} />
-      </DisclosureChevron>
-    </Pressable>
+    <View style={[sectionHeaderStyles.header, sectionHeaderStyles.toggleRow]}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ expanded: expanded === true }}
+        style={({ pressed }) => [
+          sectionHeaderStyles.label,
+          ...band,
+          pressed && sectionHeaderStyles.pressed
+        ]}
+      >
+        {label}
+      </Pressable>
+      {action ? <View style={band}>{action}</View> : null}
+      <Pressable
+        onPress={onToggle}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={({ pressed }) => [...band, pressed && sectionHeaderStyles.pressed]}
+      >
+        <DisclosureChevron expanded={expanded === true} collapsedDeg={-90} expandedDeg={0}>
+          <ChevronDown size={15} color={colors.textMuted} strokeWidth={2.2} />
+        </DisclosureChevron>
+      </Pressable>
+    </View>
   )
 }
 
@@ -116,15 +147,24 @@ const sectionHeaderStylesSheet = themedStyleSheet((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.xsm,
     paddingHorizontal: LIST_ROW_PADDING,
     paddingTop: spacing.lg,
-    paddingBottom: 6
+    paddingBottom: spacing.xsm
   },
-  toggle: { minHeight: 44, paddingBottom: spacing.xs },
+  toggleRow: { alignItems: 'stretch', paddingTop: 0, paddingBottom: 0 },
+  // The label's spacer takes the free width, so centring only moves the chevron and action, vertically.
+  toggleBand: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs
+  },
+  label: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.xsm },
   first: { paddingTop: spacing.xs },
   pressed: { opacity: 0.6 },
-  title: { fontSize: 13, fontWeight: '500', color: colors.textSecondary, flexShrink: 1 },
+  title: { ...type.sectionHeader, color: colors.textSecondary, flexShrink: 1 },
+  count: { ...type.footnote, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   spacer: { flex: 1 }
 }))
 
@@ -133,8 +173,7 @@ type ListRowProps = {
   title: string
   /** The title is a sentence (a fact, a message) and wraps rather than cutting off. */
   wrapTitle?: boolean
-  /** A long title loses its middle, not its end; 'email' keeps the name before "@" whole, since that
-   *  is what tells accounts on one domain apart. */
+  /** A long title loses its middle; 'email' keeps the name before "@", which tells same-domain accounts apart. */
   titleEllipsis?: 'middle' | 'email'
   subtitle?: string
   /** The subtitle is code, e.g. a command, and is set in the monospace face. */
@@ -174,7 +213,9 @@ type ListRowProps = {
   destructive?: boolean
   /** An action, not a setting (e.g. "Open sign-in page"): the title in the accent, like Home's "Pair a desktop". */
   accent?: boolean
-  /** Something new to read: the title bolder. */
+  /** 'settings' (default) keeps the title at 400; 'content' (an item in a list of things) sets it at 500. */
+  emphasis?: 'settings' | 'content'
+  /** Something new to read: the title at 600. */
   strong?: boolean
   onPress?: () => void
   onLongPress?: () => void
@@ -213,6 +254,7 @@ export function ListRow({
   checked,
   destructive = false,
   accent = false,
+  emphasis = 'settings',
   strong = false,
   onPress,
   onLongPress,
@@ -233,7 +275,7 @@ export function ListRow({
   ]
   const titleStyle = [
     listRowStyles.title,
-    subtitle !== undefined && listRowStyles.titleEmphasis,
+    emphasis === 'content' && listRowStyles.titleContent,
     strong && listRowStyles.titleStrong,
     destructive && listRowStyles.titleDestructive,
     accent && listRowStyles.titleAccent
@@ -322,12 +364,19 @@ export function ListRow({
     <Pressable
       onPress={() => {
         // Picking a new option ticks; re-tapping the picked one or opening a screen doesn't.
-        if (selected === false) {
+        if (selected === false || checked !== undefined) {
           triggerSelection()
         }
         onPress()
       }}
-      onLongPress={onLongPress}
+      onLongPress={
+        onLongPress
+          ? () => {
+              triggerMediumImpact()
+              onLongPress()
+            }
+          : undefined
+      }
       delayLongPress={onLongPress ? 400 : undefined}
       disabled={inertState.disabled}
       accessibilityRole={accessibilityRole ?? (selected === undefined ? 'button' : 'radio')}
@@ -388,15 +437,15 @@ const listRowStylesSheet = themedStyleSheet((colors) => ({
     color: colors.textMuted,
     fontVariant: ['tabular-nums']
   },
-  title: { fontSize: 15, color: colors.textPrimary },
-  titleEmphasis: { fontWeight: '500' },
+  title: { ...type.rowTitle, fontWeight: '400', color: colors.textPrimary },
+  titleContent: { fontWeight: '500' },
   titlePrefix: { color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  titleStrong: { fontWeight: '700' },
+  titleStrong: { fontWeight: '600' },
   titleDestructive: { color: colors.statusRed },
   titleAccent: { color: colors.accentBlue },
-  subtitle: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
+  subtitle: { ...type.rowSubtitle, color: colors.textSecondary, flexShrink: 1 },
   subtitleMono: { fontFamily: typography.monoFamily },
-  value: { fontSize: 15, color: colors.textSecondary, flexShrink: 1, maxWidth: 180 },
+  value: { ...type.rowValue, color: colors.textSecondary, flexShrink: 1, maxWidth: 180 },
   checkSpace: { width: 17 },
   withIcon: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minWidth: 0 },
   shrink: { flexShrink: 1 }
